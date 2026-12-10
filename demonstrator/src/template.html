@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Interactive map of OAuth 2.0, OIDC, Conditional Access, Microsoft Entra Agent ID, MCP authorization and Global Secure Access, one request at a time.">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#1b1d2b">
+<meta name="theme-color" content="#f3f5f8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z' fill='%231b1d2b' stroke='%234ef2d6' stroke-width='1.8'/%3E%3Cpath d='m8.5 12 2.5 2.5 4.5-5' fill='none' stroke='%234ef2d6' stroke-width='1.8'/%3E%3C/svg%3E">
 <title>AuthFlowMap: identity, delegation and agent authentication, one request at a time</title>
 <script>
   (() => {
     const param = new URLSearchParams(window.location.search).get("theme");
-    const stored = (() => { try { return localStorage.getItem("authflow-theme"); } catch { return null; } })();
-    const theme =
-      param || stored || "dark";
+    const stored = (() => { try { return localStorage.getItem("authflow-theme"); } catch (error) { console.warn("Cannot read the saved theme preference.", error); return null; } })();
+    const valid = (value) => ["system", "light", "dark"].includes(value);
+    const preference = valid(param) ? param : valid(stored) ? stored : "system";
+    const theme = preference === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : preference;
+    document.documentElement.setAttribute("data-theme-preference", preference);
     document.documentElement.setAttribute("data-theme", theme);
   })();
 </script>
@@ -40,7 +42,14 @@
       <button type="button" role="radio" data-mode="live" aria-checked="false" tabindex="-1" id="liveBtn">Live</button>
     </div>
     <span class="live-status" id="liveStatus" role="status" title="Live mode status"><span class="dot" aria-hidden="true"></span><span class="txt">Checking…</span></span>
-    <button type="button" class="icon-btn" id="themeBtn" title="Switch between the light and dark theme" aria-label="Dark theme" aria-pressed="true"><span aria-hidden="true">◐</span></button>
+    <div class="theme-switch">
+      <label for="themeSelect">Theme</label>
+      <select id="themeSelect">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
     <button type="button" class="icon-btn" id="helpBtn" title="Help and keyboard shortcuts, key ?" aria-label="Help and keyboard shortcuts" aria-haspopup="dialog" aria-keyshortcuts="?"><span aria-hidden="true">?</span></button>
   </div>
 </header>

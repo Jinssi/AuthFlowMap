@@ -22,16 +22,39 @@ function toast(msg, ms = 3000) {
 
 function renderNav() {
   // One line per row: long names end in an ellipsis, with the full name in the tooltip and the accessible name.
-  const item = (href, label) => `<a class="nav-item" href="${href}" title="${esc(label)}"><span>${esc(label)}</span></a>`;
-  let html = '';
+  const item = (href, label, search) => `<a class="nav-item" href="${href}" title="${esc(label)}"${search ? ` data-search="${esc(search.toLowerCase())}"` : ''}><span>${esc(label)}</span></a>`;
+  let html = `<div class="nav-search" role="search" aria-label="Flow list">
+    <label class="sr-only" for="navFilter">Filter flows</label>
+    <div class="nav-search-row"><input class="ref-filter" id="navFilter" type="search" placeholder="Filter flows..." aria-controls="navItems" aria-describedby="navFilterCount"><button type="button" class="btn sm" id="navFilterClear" disabled>Clear</button></div>
+    <div class="soft" id="navFilterCount" role="status" aria-live="polite"></div>
+  </div><div id="navItems">`;
   for (const g of GROUPS) {
     html += `<div class="nav-group" role="group" aria-labelledby="ng-${g.id}"><div class="nav-group-title" id="ng-${g.id}">${g.title}</div>`;
     if (g.id === 'overview') html += item('#architecture', 'Architecture');
     else if (g.id === 'ref') html += item('#reference', 'Reference tables') + item('#reference/docs', 'Documentation links');
-    else FLOWS.filter((f) => f.group === g.id).forEach((f) => { html += item(`#flow/${f.id}`, f.title); });
+    else FLOWS.filter((f) => f.group === g.id).forEach((f) => { html += item(`#flow/${f.id}`, f.title, `${f.id} ${f.title} ${f.subtitle || ''} ${g.title}`); });
     html += '</div>';
   }
-  $('#nav').innerHTML = html;
+  $('#nav').innerHTML = html + '</div>';
+  const filter = $('#navFilter'), clear = $('#navFilterClear');
+  const update = () => {
+    const terms = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const flows = $$('#navItems .nav-item[data-search]');
+    flows.forEach((a) => { a.hidden = !terms.every((term) => a.dataset.search.includes(term)); });
+    $$('#navItems .nav-group').forEach((g) => {
+      const items = $$('.nav-item[data-search]', g);
+      g.hidden = items.length > 0 && items.every((a) => a.hidden);
+    });
+    const count = flows.filter((a) => !a.hidden).length;
+    $('#navFilterCount').textContent = terms.length ? (count ? `${count} of ${flows.length} flows` : 'No matching flows') : '';
+    clear.disabled = !filter.value;
+  };
+  filter.addEventListener('input', update);
+  const reset = () => { filter.value = ''; update(); filter.focus(); };
+  clear.onclick = reset;
+  filter.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && filter.value) { e.preventDefault(); e.stopPropagation(); reset(); }
+  });
 }
 
 function route() {
@@ -150,8 +173,9 @@ function updateLiveStatus() {
   s.classList.remove('ok', 'warn');
   if (Live.configured) { s.classList.add('ok'); s.querySelector('.txt').textContent = `Server ready, tenant ${Live.health.tenantId.slice(0, 8)}…`; }
   else if (Live.reachable) { s.classList.add('warn'); s.querySelector('.txt').textContent = 'Server up, no tenant configured'; }
-  else s.querySelector('.txt').textContent = location.protocol === 'file:' ? 'Opened from disk, simulation only' : 'Can\'t reach the live server';
-  $('#liveBtn').title = Live.configured ? 'Run flows against the real Entra tenant' : 'Needs the local server and a configured tenant';
+  else s.querySelector('.txt').textContent = Live.staticOnly ? (location.protocol === 'file:' ? 'Opened from disk, simulation only' : 'GitHub Pages, simulation only') : 'Can\'t reach the live server';
+  $('#liveBtn').disabled = Live.staticOnly;
+  $('#liveBtn').title = Live.configured ? 'Run flows against the real Entra tenant' : 'Needs the local server and a configured tenant at http://localhost:5100';
 }
 /* Arrow, Home and End move between the options of a tablist or radiogroup and select the new one. */
 function rovingKey(e) {
@@ -176,7 +200,7 @@ function setNavOpen(open, moveFocus = false) {
   if (isNavDrawer()) b.classList.toggle('nav-open', open); else b.classList.toggle('nav-collapsed', !open);
   $('#navBtn').setAttribute('aria-expanded', isNavOpen());
   if (!isNavDrawer()) { refitZoom(); return; }
-  if (open && moveFocus) ($('#nav .nav-item[aria-current]') || $('#nav .nav-item'))?.focus();
+  if (open && moveFocus) $('#navFilter').focus();
   if (!open && $('#nav').contains(document.activeElement)) $('#navBtn').focus();
 }
 function syncNav() {
@@ -205,16 +229,19 @@ function openHelp() {
   d.showModal();
 }
 function closeHelp() { const d = $('#helpModal'); if (d.open) d.close(); }
-function applyTheme(t) {
+const THEME_MQ = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(preference) {
+  const t = preference === 'system' ? (THEME_MQ.matches ? 'dark' : 'light') : preference;
+  document.documentElement.setAttribute('data-theme-preference', preference);
   document.documentElement.setAttribute('data-theme', t);
-  $('#themeBtn').setAttribute('aria-pressed', t === 'dark');
-  $('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#1b1d2b' : '#ebe7fa');
+  $('#themeSelect').value = preference;
+  $('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#111722' : '#f3f5f8');
 }
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if ($('#helpModal').open) return;
   if (e.key === 'Escape') {
-    if (isNavDrawer() && isNavOpen()) { setNavOpen(false); return; }
+    if (isNavDrawer() && isNavOpen()) { e.preventDefault(); setNavOpen(false); return; }
     if (document.body.classList.contains('presenter')) { setPresenter(false); return; }
   }
   if (rovingKey(e)) return;
@@ -224,7 +251,7 @@ function onKey(e) {
   // A focused, scrollable diagram area pans with the arrow keys like any scroll container.
   if (t.matches?.('.zoom-vp') && e.key.startsWith('Arrow')) return;
   if (e.key === '?') { openHelp(); return; }
-  if (e.key === 'n' || e.key === 'N') { setNavOpen(!isNavOpen(), true); return; }
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setNavOpen(!isNavOpen(), true); return; }
   if (e.key === 'p' || e.key === 'P') { setPresenter(!document.body.classList.contains('presenter')); return; }
   const z = activeZoom();
   if (z && (e.key === '+' || e.key === '=')) { z.zoomBy(1.25); return; }
@@ -246,12 +273,16 @@ async function init() {
   window.addEventListener('hashchange', route);
   document.addEventListener('keydown', onKey);
   $$('.mode-switch button').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
-  applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
-  $('#themeBtn').onclick = () => {
-    const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(t);
-    try { localStorage.setItem('authflow-theme', t); } catch { /* ignore */ }
+  applyTheme(document.documentElement.getAttribute('data-theme-preference'));
+  $('#themeSelect').onchange = (e) => {
+    const preference = e.target.value;
+    applyTheme(preference);
+    try { localStorage.setItem('authflow-theme', preference); }
+    catch (error) { console.warn('Cannot save the theme preference.', error); toast('Theme changed for this visit, but your browser could not save the preference.', 5000); }
   };
+  THEME_MQ.addEventListener('change', () => {
+    if (document.documentElement.getAttribute('data-theme-preference') === 'system') applyTheme('system');
+  });
   $('#skipLink').onclick = (e) => { e.preventDefault(); $('#main').focus(); };
   $('#helpBtn').onclick = openHelp;
   $('#navBtn').onclick = () => setNavOpen(!isNavOpen(), true);

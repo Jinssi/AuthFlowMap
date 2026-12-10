@@ -1,7 +1,82 @@
 // Keyboard, focus, zoom, drawer and presenter behaviour with real input events.
-import { test, expect, open } from './helpers.mjs';
+import { fileURLToPath } from 'node:url';
+import { test, expect, open, INDEX } from './helpers.mjs';
 
 const focusedId = (page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName);
+
+test.describe('theme preferences', () => {
+  for (const scheme of ['light', 'dark']) {
+    test(`follows the ${scheme} system preference and subsequent changes`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(`${INDEX}#architecture`);
+      await expect(page.locator('#themeSelect')).toHaveValue('system');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+      const next = scheme === 'light' ? 'dark' : 'light';
+      await page.emulateMedia({ colorScheme: next });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+    });
+  }
+
+  test('remembers a manual selection until System is selected again', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${INDEX}#architecture`);
+    await page.getByLabel('Theme', { exact: true }).selectOption('light');
+    await page.reload();
+    await expect(page.locator('#themeSelect')).toHaveValue('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.locator('#themeSelect').selectOption('system');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.reload();
+    await expect(page.locator('#themeSelect')).toHaveValue('system');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('validates URL and stored preferences before applying them', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${INDEX}#architecture`);
+    await page.locator('#themeSelect').selectOption('light');
+    await page.goto(`${INDEX}?theme=dark#architecture`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.goto(`${INDEX}?theme=invalid#architecture`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.evaluate(() => localStorage.setItem('authflow-theme', 'invalid'));
+    await page.reload();
+    await expect(page.locator('#themeSelect')).toHaveValue('system');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('still switches themes when storage is blocked and explains that it cannot save', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Storage blocked', 'SecurityError'); } });
+    });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(`${INDEX}#architecture`);
+    await page.locator('#themeSelect').selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('#toast')).toContainText('could not save');
+  });
+});
+
+test('GitHub Pages deep links run simulations without contacting a backend', async ({ page }) => {
+  const requests = [];
+  await page.route('https://jinssi.github.io/**', async (route) => {
+    requests.push(route.request().url());
+    await route.fulfill({ path: fileURLToPath(new URL('../index.html', import.meta.url)), contentType: 'text/html' });
+  });
+  await page.goto('https://jinssi.github.io/AuthFlowMap/#flow/obo');
+  await expect(page.locator('#main h1')).toContainText('On-behalf-of');
+  await expect(page.locator('#liveStatus')).toContainText('GitHub Pages, simulation only');
+  await expect(page.locator('#liveBtn')).toBeDisabled();
+  await page.waitForFunction(() => document.querySelectorAll('.step-item').length > 0);
+  await page.locator('#main h1').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.step-item[aria-current="step"]')).toHaveAttribute('data-i', '0');
+  expect(requests).toEqual(['https://jinssi.github.io/AuthFlowMap/']);
+});
 
 test.describe('keyboard and focus', () => {
   test.use({ viewport: { width: 1920, height: 1000 } });
@@ -135,6 +210,60 @@ test.describe('keyboard and focus', () => {
 });
 
 test.describe('side menu', () => {
+  test('filters flow titles, descriptions and groups without changing the open flow', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await open(page, '#flow/obo');
+    const filter = page.getByRole('searchbox', { name: 'Filter flows' });
+    await filter.fill('  ON-PREMISES   OAUTH  ');
+    await expect(page.locator('#nav .nav-item[href="#flow/hybrid-signin"]')).toBeVisible();
+    await expect(page.locator('#nav .nav-item[href="#flow/obo"]')).toBeHidden();
+    await expect(page.locator('#ng-agent').locator('..')).toBeHidden();
+    await expect(page.locator('#nav .nav-item[href="#architecture"]')).toBeVisible();
+    await expect(page.locator('#nav .nav-item[href="#reference"]')).toBeVisible();
+    await expect(page).toHaveURL(/#flow\/obo$/);
+    await expect(page.locator('#navFilterCount')).toContainText('flows');
+    await filter.fill('Standard OAuth / OIDC');
+    await expect(page.locator('#nav .nav-item[href="#flow/obo"]')).toBeVisible();
+    await expect(page.locator('#nav .nav-item[href="#flow/device-sso"]')).toBeHidden();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(filter).toBeFocused();
+    await expect(page.locator('#nav .nav-item[href="#flow/device-sso"]')).toBeVisible();
+    await expect(page.locator('#navFilterCount')).toBeEmpty();
+  });
+
+  test('reports no matches and Escape restores the list before closing the drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 911, height: 467 });
+    await open(page, '#flow/obo');
+    await page.keyboard.press('n');
+    const filter = page.getByRole('searchbox', { name: 'Filter flows' });
+    await expect(filter).toBeFocused();
+    await expect(filter).toHaveValue('');
+    await filter.fill('no-such-flow-xyz');
+    await expect(page.locator('#navFilterCount')).toHaveText('No matching flows');
+    await expect(page.locator('#nav .nav-item[data-search]:visible')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(filter).toHaveValue('');
+    await expect(page.locator('#nav')).toBeVisible();
+    await expect(page.locator('#nav .nav-item[href="#flow/obo"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#nav')).toBeHidden();
+    await expect(page.locator('#navBtn')).toBeFocused();
+  });
+
+  test('retains the filter when navigating and reopening the drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 911, height: 467 });
+    await open(page, '#architecture');
+    await page.locator('#navBtn').click();
+    const filter = page.getByRole('searchbox', { name: 'Filter flows' });
+    await filter.fill('hybrid');
+    await page.locator('#nav .nav-item[href="#flow/hybrid-signin"]').click();
+    await expect(page).toHaveTitle(/On-premises identity, cloud OAuth/);
+    await page.locator('#navBtn').click();
+    await expect(filter).toHaveValue('hybrid');
+    await expect(filter).toBeFocused();
+    await expect(page.locator('#nav .nav-item[href="#flow/hybrid-signin"]')).toHaveAttribute('aria-current', 'page');
+  });
+
   test('docks on a wide screen and hides with N', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1000 });
     await open(page, '#architecture');

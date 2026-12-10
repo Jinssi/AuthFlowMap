@@ -8,7 +8,17 @@ The on-premises perspective covers AD-backed cloud sign-in with PHS, PTA and AD 
 
 ## Getting started
 
-Open `demonstrator/index.html` in Edge or Chrome. It's a single file with no dependencies and no network calls, so it works offline. Start on the Architecture page, pick a flow, read the briefing and press Start. Press `?` in the page for the keyboard shortcuts.
+The public site is published to **[jinssi.github.io/AuthFlowMap](https://jinssi.github.io/AuthFlowMap/)** after changes pass CI on `main`.
+
+You can also open `demonstrator/index.html` in Edge. It's a single file with no dependencies and no network calls, so it works offline. Start on the Architecture page, pick a flow, read the briefing and press Start. Press `?` in the page for the keyboard shortcuts.
+
+The **Theme** menu offers System, Light and Dark. System follows your operating system, including changes while the page is open. An explicit choice is saved in this browser. Both themes use opaque surfaces and higher-contrast text. Links can override the preference with `?theme=light`, `?theme=dark` or `?theme=system` before the `#` route.
+
+### GitHub Pages
+
+Pages serves simulations only. It never needs a tenant, sign-in or credentials; Live mode still requires the local server below. Hash links such as `https://jinssi.github.io/AuthFlowMap/#flow/obo` work directly.
+
+In the repository's **Settings > Pages**, choose **GitHub Actions** as the source. The CI workflow deploys after all checks pass on `main` (push or manual run). Pull requests run checks without deploying. Only the built `index.html` and a `.nojekyll` marker are uploaded, never server code, provisioning files or `.env`.
 
 ### Live mode (optional)
 
@@ -24,7 +34,14 @@ Use a test tenant. `pwsh ./provisioning/Remove-AuthFlowTenant.ps1 -TenantId <ten
 
 ### Development
 
-Edit the files in `demonstrator/src`, then run `npm run build` to rebuild `index.html`. Run `npm install` and `npx playwright install chromium` once, then `npm run test:all` for the server tests, the build check and the UI suite. What changed between versions is in the [changelog](CHANGELOG.md).
+Edit the files in `demonstrator/src`, then run `npm run build` to rebuild `index.html`. Run `npm install` and `npm ci --prefix server` once. To use the installed Edge on Windows:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm run test:all
+```
+
+CI uses Playwright's Chromium on Linux. What changed between versions is in the [changelog](CHANGELOG.md).
 
 ## License
 

@@ -1,5 +1,13 @@
 # Changelog
 
+### 2026-12-10
+
+**Public hosting and themes.** CI now publishes the self-contained demonstrator to GitHub Pages after checks pass on `main`. The hosted site is simulation-only and does not probe for a live backend. A labelled System / Light / Dark menu replaces the small theme icon, follows the OS by default and remembers explicit choices. Both palettes use opaque surfaces, clearer borders and higher-contrast secondary text, links and status colours.
+
+### 2026-11-12
+
+**Flow list filter.** Search the left-hand menu by flow title, description or section. Empty sections disappear, a count reports matches, and Clear or Escape restores the list. Architecture and Reference remain available. Filtering keeps the current flow open and works in the narrow-screen drawer.
+
 ### 2026-11-09
 
 **On-premises and hybrid boundaries.**

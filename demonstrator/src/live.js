@@ -11,8 +11,9 @@ const LIVE_TRACE_FLOW = { obo: 'obo', 'agent-obo': 'agent-obo', 'step-up': 'step
 const Live = {
   health: null, reachable: false, runId: null, aborted: false, mcpSession: null,
 
+  get staticOnly() { return location.protocol === 'file:' || location.hostname.endsWith('.github.io'); },
   async check() {
-    if (location.protocol === 'file:') { this.reachable = false; return; }
+    if (this.staticOnly) { this.reachable = false; this.health = null; return; }
     try {
       const r = await fetch('/api/health', { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
