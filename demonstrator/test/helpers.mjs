@@ -17,6 +17,7 @@ function loadFlows() {
 }
 export const FLOWS = loadFlows();
 export const ROUTES = [
+  { hash: '#home', kind: 'home' },
   { hash: '#architecture', kind: 'architecture' },
   ...FLOWS.map((f) => ({ hash: `#flow/${f.id}`, kind: f.kind, flow: f })),
   { hash: '#reference', kind: 'reference' },

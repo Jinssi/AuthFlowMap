@@ -242,6 +242,24 @@ ul.tight li { margin: 2px 0; }
 ul.doc-links li { margin: 0; }
 ul.doc-links a { display: inline-block; min-height: 24px; padding: 2px 0; line-height: 20px; }
 
+/* ---------- welcome ---------- */
+.welcome { max-width: 780px; padding-block: clamp(16px, 4vw, 48px); }
+.welcome h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.2; color: var(--cp-text); }
+.welcome h1::after { display: none; }
+.welcome-intro { max-width: 64ch; margin: 16px 0 28px; color: var(--cp-text-muted); font-size: 16px; line-height: 1.6; }
+.welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; list-style: none; margin: 0; padding: 0; }
+.welcome-steps li {
+  position: relative; display: grid; place-items: center; min-height: 64px; padding: 12px;
+  background: var(--cp-surface); border: 1px solid var(--cp-border-strong); border-radius: var(--radius); font-weight: 600;
+}
+.welcome-arrow { position: absolute; right: -25px; top: 50%; transform: translateY(-50%); color: var(--cp-accent); font-size: 24px; font-weight: 400; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+.welcome-actions .btn, .welcome-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+@container main (max-width: 600px) {
+  .welcome-steps { grid-template-columns: 1fr; gap: 26px; }
+  .welcome-arrow { right: auto; top: auto; bottom: -31px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+}
+
 /* ---------- architecture ---------- */
 .arch-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
 .arch-svg-wrap { padding: 8px; margin: 0; min-width: 0; }

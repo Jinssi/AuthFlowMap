@@ -10,7 +10,7 @@ The on-premises perspective covers AD-backed cloud sign-in with PHS, PTA and AD 
 
 The public site is published to **[jinssi.github.io/AuthFlowMap](https://jinssi.github.io/AuthFlowMap/)** after changes pass CI on `main`.
 
-You can also open `demonstrator/index.html` in Edge. It's a single file with no dependencies and no network calls, so it works offline. Start on the Architecture page, pick a flow, read the briefing and press Start. Press `?` in the page for the keyboard shortcuts.
+You can also open `demonstrator/index.html` in Edge. It's a single file with no dependencies and no network calls, so it works offline. The Welcome page gives a short guide: pick a flow from the left-hand menu, read the briefing and press Start. **Browse flows** opens or focuses the menu on any screen size. The full component map is still under **Architecture**, and existing flow links are unchanged. Press `?` in the page for the keyboard shortcuts.
 
 The **Theme** menu offers System, Light and Dark. System follows your operating system, including changes while the page is open. An explicit choice is saved in this browser. Both themes use opaque surfaces and higher-contrast text. Links can override the preference with `?theme=light`, `?theme=dark` or `?theme=system` before the `#` route.
 

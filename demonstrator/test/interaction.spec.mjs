@@ -1,8 +1,51 @@
 // Keyboard, focus, zoom, drawer and presenter behaviour with real input events.
 import { fileURLToPath } from 'node:url';
-import { test, expect, open, INDEX } from './helpers.mjs';
+import { test, expect, open, layoutProblems, INDEX } from './helpers.mjs';
 
 const focusedId = (page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName);
+
+test.describe('welcome page', () => {
+  test('opens by default and keeps architecture and flow links available', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await page.goto(INDEX);
+    await expect(page).toHaveTitle('Welcome · AuthFlowMap');
+    await expect(page.locator('#main h1')).toHaveText('See how authentication works');
+    await expect(page.locator('#nav a[href="#home"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#archSvg')).toHaveCount(0);
+    expect(await page.locator('.welcome-intro').innerText()).toMatch(/^[^.]+[.][^.]+[.]$/);
+    await expect(page.locator('.welcome-steps li')).toHaveText(['Choose a flow→', 'Read the briefing→', 'Press Start']);
+    await page.getByRole('button', { name: 'Browse flows' }).click();
+    await expect(page.getByRole('searchbox', { name: 'Filter flows' })).toBeFocused();
+    await page.locator('#nav a[href="#architecture"]').click();
+    await expect(page.locator('#archSvg')).toBeVisible();
+    await expect(page.locator('#main')).toBeFocused();
+    await page.locator('#nav a[href="#home"]').click();
+    await page.getByRole('link', { name: 'Try a sign-in flow' }).click();
+    await expect(page.locator('#btnPlay')).toBeVisible();
+    await expect(page.locator('.step-item')).not.toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator('#main h1')).toHaveText('See how authentication works');
+    await expect(page.locator('#btnPlay')).toHaveCount(0);
+  });
+
+  test('opens the menu from the guide on a narrow screen without overflowing', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '#home');
+    expect(await layoutProblems(page)).toEqual([]);
+    await expect(page.locator('#nav')).toBeHidden();
+    const steps = await page.locator('.welcome-steps li').all();
+    for (let i = 1; i < steps.length; i++) {
+      const previous = await steps[i - 1].boundingBox(), current = await steps[i].boundingBox();
+      expect(current.y).toBeGreaterThan(previous.y + previous.height);
+    }
+    await page.getByRole('button', { name: 'Browse flows' }).click();
+    await expect(page.locator('#nav')).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Filter flows' })).toBeFocused();
+    await page.locator('#nav a[href="#flow/obo"]').click();
+    await expect(page.locator('#nav')).toBeHidden();
+    await expect(page.locator('#main h1')).toContainText('On-behalf-of');
+  });
+});
 
 test.describe('theme preferences', () => {
   for (const scheme of ['light', 'dark']) {

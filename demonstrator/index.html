@@ -264,6 +264,24 @@ ul.tight li { margin: 2px 0; }
 ul.doc-links li { margin: 0; }
 ul.doc-links a { display: inline-block; min-height: 24px; padding: 2px 0; line-height: 20px; }
 
+/* ---------- welcome ---------- */
+.welcome { max-width: 780px; padding-block: clamp(16px, 4vw, 48px); }
+.welcome h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.2; color: var(--cp-text); }
+.welcome h1::after { display: none; }
+.welcome-intro { max-width: 64ch; margin: 16px 0 28px; color: var(--cp-text-muted); font-size: 16px; line-height: 1.6; }
+.welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; list-style: none; margin: 0; padding: 0; }
+.welcome-steps li {
+  position: relative; display: grid; place-items: center; min-height: 64px; padding: 12px;
+  background: var(--cp-surface); border: 1px solid var(--cp-border-strong); border-radius: var(--radius); font-weight: 600;
+}
+.welcome-arrow { position: absolute; right: -25px; top: 50%; transform: translateY(-50%); color: var(--cp-accent); font-size: 24px; font-weight: 400; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+.welcome-actions .btn, .welcome-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+@container main (max-width: 600px) {
+  .welcome-steps { grid-template-columns: 1fr; gap: 26px; }
+  .welcome-arrow { right: auto; top: auto; bottom: -31px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+}
+
 /* ---------- architecture ---------- */
 .arch-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
 .arch-svg-wrap { padding: 8px; margin: 0; min-width: 0; }
@@ -670,7 +688,7 @@ table.ref td a { white-space: nowrap; }
   <div class="modal-body">
     <h2 id="helpTitle">Presenting with this</h2>
     <ol>
-      <li>Start on <b>Architecture</b> and click through the components.</li>
+      <li>Start on <b>Welcome</b> and choose a flow from the side menu. <b>Architecture</b> is there when you want the full component map.</li>
       <li>Open a flow tab. The <b>briefing</b> covers the actors, the setup and the anti-pattern <i>before</i> anything moves.</li>
       <li>Press <b>Start</b>. Each hop lights up and the packet moves between components. The inspector has the request, the response, the tokens and the checks.</li>
       <li>Flip to <b>Live</b> to run the same flow against a real Entra test tenant. That needs the local server.</li>
@@ -5589,7 +5607,7 @@ function selectArchActor(id) {
 // ---- app.js ----
 'use strict';
 /* =====================================================================
-   APP SHELL: navigation, routing, architecture page, reference page.
+   APP SHELL: navigation, routing, welcome, architecture and reference.
    ===================================================================== */
 const APP = { mode: 'sim', speed: 1, view: 'diagram', inspTab: 'overview', player: null, route: '' };
 const GROUPS = [
@@ -5619,7 +5637,7 @@ function renderNav() {
   </div><div id="navItems">`;
   for (const g of GROUPS) {
     html += `<div class="nav-group" role="group" aria-labelledby="ng-${g.id}"><div class="nav-group-title" id="ng-${g.id}">${g.title}</div>`;
-    if (g.id === 'overview') html += item('#architecture', 'Architecture');
+    if (g.id === 'overview') html += item('#home', 'Welcome') + item('#architecture', 'Architecture');
     else if (g.id === 'ref') html += item('#reference', 'Reference tables') + item('#reference/docs', 'Documentation links');
     else FLOWS.filter((f) => f.group === g.id).forEach((f) => { html += item(`#flow/${f.id}`, f.title, `${f.id} ${f.title} ${f.subtitle || ''} ${g.title}`); });
     html += '</div>';
@@ -5647,7 +5665,7 @@ function renderNav() {
 }
 
 function route() {
-  const h = location.hash || '#architecture';
+  const h = location.hash || '#home';
   // Deep links carry options after the path, as in #flow/obo?variant=x&step=3&view=sequence
   const [path, qs = ''] = h.split('?');
   APP.route = path;
@@ -5662,12 +5680,31 @@ function route() {
     if (!flow) { main.innerHTML = '<h1>Unknown flow</h1><p><a href="#architecture">Back to the architecture overview</a></p>'; title = 'Unknown flow'; }
     else if (flow.kind === 'simulator') { renderCaSim(main, flow); title = flow.title; }
     else { APP.player = new Player(flow, main, Object.fromEntries(new URLSearchParams(qs))); APP.player.mount(); title = flow.title; }
-  } else if (path === '#reference' || path.startsWith('#reference/')) { renderReference(main, path.split('/')[1], new URLSearchParams(qs).get('q')); title = 'Reference tables'; }
+  } else if (path === '#home') { renderHome(main); title = 'Welcome'; }
+  else if (path === '#reference' || path.startsWith('#reference/')) { renderReference(main, path.split('/')[1], new URLSearchParams(qs).get('q')); title = 'Reference tables'; }
   else renderArchitecture(main);
   document.title = `${title} · AuthFlowMap`;
   // After in-app navigation, focus the new content. On first load, leave it at the start so Tab reaches the skip link.
   if (APP.routed) main.focus({ preventScroll: true });
   APP.routed = true;
+}
+
+/* ---------- welcome ---------- */
+function renderHome(main) {
+  main.innerHTML = `<section class="welcome" aria-labelledby="welcomeTitle">
+    <h1 id="welcomeTitle">See how authentication works</h1>
+    <p class="welcome-intro">AuthFlowMap walks through sign-in, tokens and access decisions, one request at a time. Choose a flow from the left-hand menu, or open the menu with <kbd>N</kbd>.</p>
+    <ol class="welcome-steps" aria-label="How to use AuthFlowMap">
+      <li>Choose a flow<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
+      <li>Read the briefing<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
+      <li>Press Start</li>
+    </ol>
+    <div class="welcome-actions">
+      <button type="button" class="btn primary" id="browseFlows">Browse flows</button>
+      <a href="#flow/auth-code-pkce">Try a sign-in flow</a>
+    </div>
+  </section>`;
+  $('#browseFlows').onclick = () => setNavOpen(true, true);
 }
 
 /* ---------- architecture ---------- */
@@ -5788,7 +5825,7 @@ function setNavOpen(open, moveFocus = false) {
   const b = document.body;
   if (isNavDrawer()) b.classList.toggle('nav-open', open); else b.classList.toggle('nav-collapsed', !open);
   $('#navBtn').setAttribute('aria-expanded', isNavOpen());
-  if (!isNavDrawer()) { refitZoom(); return; }
+  if (!isNavDrawer()) { refitZoom(); if (open && moveFocus) $('#navFilter').focus(); return; }
   if (open && moveFocus) $('#navFilter').focus();
   if (!open && $('#nav').contains(document.activeElement)) $('#navBtn').focus();
 }

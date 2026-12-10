@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   APP SHELL: navigation, routing, architecture page, reference page.
+   APP SHELL: navigation, routing, welcome, architecture and reference.
    ===================================================================== */
 const APP = { mode: 'sim', speed: 1, view: 'diagram', inspTab: 'overview', player: null, route: '' };
 const GROUPS = [
@@ -30,7 +30,7 @@ function renderNav() {
   </div><div id="navItems">`;
   for (const g of GROUPS) {
     html += `<div class="nav-group" role="group" aria-labelledby="ng-${g.id}"><div class="nav-group-title" id="ng-${g.id}">${g.title}</div>`;
-    if (g.id === 'overview') html += item('#architecture', 'Architecture');
+    if (g.id === 'overview') html += item('#home', 'Welcome') + item('#architecture', 'Architecture');
     else if (g.id === 'ref') html += item('#reference', 'Reference tables') + item('#reference/docs', 'Documentation links');
     else FLOWS.filter((f) => f.group === g.id).forEach((f) => { html += item(`#flow/${f.id}`, f.title, `${f.id} ${f.title} ${f.subtitle || ''} ${g.title}`); });
     html += '</div>';
@@ -58,7 +58,7 @@ function renderNav() {
 }
 
 function route() {
-  const h = location.hash || '#architecture';
+  const h = location.hash || '#home';
   // Deep links carry options after the path, as in #flow/obo?variant=x&step=3&view=sequence
   const [path, qs = ''] = h.split('?');
   APP.route = path;
@@ -73,12 +73,31 @@ function route() {
     if (!flow) { main.innerHTML = '<h1>Unknown flow</h1><p><a href="#architecture">Back to the architecture overview</a></p>'; title = 'Unknown flow'; }
     else if (flow.kind === 'simulator') { renderCaSim(main, flow); title = flow.title; }
     else { APP.player = new Player(flow, main, Object.fromEntries(new URLSearchParams(qs))); APP.player.mount(); title = flow.title; }
-  } else if (path === '#reference' || path.startsWith('#reference/')) { renderReference(main, path.split('/')[1], new URLSearchParams(qs).get('q')); title = 'Reference tables'; }
+  } else if (path === '#home') { renderHome(main); title = 'Welcome'; }
+  else if (path === '#reference' || path.startsWith('#reference/')) { renderReference(main, path.split('/')[1], new URLSearchParams(qs).get('q')); title = 'Reference tables'; }
   else renderArchitecture(main);
   document.title = `${title} · AuthFlowMap`;
   // After in-app navigation, focus the new content. On first load, leave it at the start so Tab reaches the skip link.
   if (APP.routed) main.focus({ preventScroll: true });
   APP.routed = true;
+}
+
+/* ---------- welcome ---------- */
+function renderHome(main) {
+  main.innerHTML = `<section class="welcome" aria-labelledby="welcomeTitle">
+    <h1 id="welcomeTitle">See how authentication works</h1>
+    <p class="welcome-intro">AuthFlowMap walks through sign-in, tokens and access decisions, one request at a time. Choose a flow from the left-hand menu, or open the menu with <kbd>N</kbd>.</p>
+    <ol class="welcome-steps" aria-label="How to use AuthFlowMap">
+      <li>Choose a flow<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
+      <li>Read the briefing<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
+      <li>Press Start</li>
+    </ol>
+    <div class="welcome-actions">
+      <button type="button" class="btn primary" id="browseFlows">Browse flows</button>
+      <a href="#flow/auth-code-pkce">Try a sign-in flow</a>
+    </div>
+  </section>`;
+  $('#browseFlows').onclick = () => setNavOpen(true, true);
 }
 
 /* ---------- architecture ---------- */
@@ -199,7 +218,7 @@ function setNavOpen(open, moveFocus = false) {
   const b = document.body;
   if (isNavDrawer()) b.classList.toggle('nav-open', open); else b.classList.toggle('nav-collapsed', !open);
   $('#navBtn').setAttribute('aria-expanded', isNavOpen());
-  if (!isNavDrawer()) { refitZoom(); return; }
+  if (!isNavDrawer()) { refitZoom(); if (open && moveFocus) $('#navFilter').focus(); return; }
   if (open && moveFocus) $('#navFilter').focus();
   if (!open && $('#nav').contains(document.activeElement)) $('#navBtn').focus();
 }
