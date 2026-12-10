@@ -6,39 +6,55 @@ const focusedId = (page) => page.evaluate(() => document.activeElement?.id || do
 
 test.describe('welcome page', () => {
   test('opens by default and keeps architecture and flow links available', async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 1000 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(INDEX);
     await expect(page).toHaveTitle('Welcome · AuthFlowMap');
-    await expect(page.locator('#main h1')).toHaveText('See how authentication works');
     await expect(page.locator('#nav a[href="#home"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#archSvg')).toHaveCount(0);
-    expect(await page.locator('.welcome-intro').innerText()).toMatch(/^[^.]+[.][^.]+[.]$/);
-    await expect(page.locator('.welcome-steps li')).toHaveText(['Choose a flow→', 'Read the briefing→', 'Press Start']);
-    await page.getByRole('button', { name: 'Browse flows' }).click();
+    const example = page.getByRole('figure', { name: 'Authorization code + PKCE' });
+    await expect(example).toBeInViewport({ ratio: 1 });
+    const copy = await page.locator('.welcome-copy').boundingBox();
+    expect((await example.boundingBox()).x).toBeGreaterThan(copy.x + copy.width);
+    const intro = (await page.locator('.welcome-copy p').allTextContents()).join(' ');
+    expect(intro.match(/[.!?]+/g).length).toBeLessThanOrEqual(2);
+    await page.getByRole('button', { name: 'left menu' }).click();
     await expect(page.getByRole('searchbox', { name: 'Filter flows' })).toBeFocused();
     await page.locator('#nav a[href="#architecture"]').click();
     await expect(page.locator('#archSvg')).toBeVisible();
     await expect(page.locator('#main')).toBeFocused();
     await page.locator('#nav a[href="#home"]').click();
-    await page.getByRole('link', { name: 'Try a sign-in flow' }).click();
-    await expect(page.locator('#btnPlay')).toBeVisible();
-    await expect(page.locator('.step-item')).not.toHaveCount(0);
+    await page.getByRole('link', { name: 'Trace a browser sign-in' }).click();
+    await expect(page.locator('#main h1')).toHaveText('Authorization code + PKCE');
+    await expect(page.locator('details.briefing')).toHaveAttribute('open', '');
     await page.goBack();
-    await expect(page.locator('#main h1')).toHaveText('See how authentication works');
-    await expect(page.locator('#btnPlay')).toHaveCount(0);
+    await expect(example).toBeVisible();
   });
 
-  test('opens the menu from the guide on a narrow screen without overflowing', async ({ page }) => {
+  test('each preview message opens its matching step, not the briefing', async ({ page }) => {
+    await open(page, '#home');
+    for (const [message, title] of [
+      ['GET /authorize', 'Redirect to the Entra authorize endpoint'],
+      ['302 Found', 'Authorization code returned'],
+      ['POST /token', 'Redeem code for tokens'],
+      ['200 OK', 'Tokens issued'],
+    ]) {
+      await page.getByRole('figure').getByRole('link').filter({ hasText: message }).press('Enter');
+      await expect(page.locator('#inspector h2')).toContainText(title);
+      await expect(page.locator('.step-item[aria-current="step"] .t')).toHaveText(title);
+      await expect(page.locator('details.briefing')).not.toHaveAttribute('open', '');
+      await page.goBack();
+    }
+  });
+
+  test('keeps the first action in view and opens the flow menu on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '#home');
     expect(await layoutProblems(page)).toEqual([]);
     await expect(page.locator('#nav')).toBeHidden();
-    const steps = await page.locator('.welcome-steps li').all();
-    for (let i = 1; i < steps.length; i++) {
-      const previous = await steps[i - 1].boundingBox(), current = await steps[i].boundingBox();
-      expect(current.y).toBeGreaterThan(previous.y + previous.height);
-    }
-    await page.getByRole('button', { name: 'Browse flows' }).click();
+    await expect(page.getByRole('link', { name: 'Trace a browser sign-in' })).toBeInViewport({ ratio: 1 });
+    const copy = await page.locator('.welcome-copy').boundingBox();
+    expect((await page.getByRole('figure').boundingBox()).y).toBeGreaterThan(copy.y + copy.height);
+    await page.getByRole('button', { name: 'left menu' }).click();
     await expect(page.locator('#nav')).toBeVisible();
     await expect(page.getByRole('searchbox', { name: 'Filter flows' })).toBeFocused();
     await page.locator('#nav a[href="#flow/obo"]').click();

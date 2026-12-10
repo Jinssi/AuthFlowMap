@@ -265,21 +265,64 @@ ul.doc-links li { margin: 0; }
 ul.doc-links a { display: inline-block; min-height: 24px; padding: 2px 0; line-height: 20px; }
 
 /* ---------- welcome ---------- */
-.welcome { max-width: 780px; padding-block: clamp(16px, 4vw, 48px); }
-.welcome h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.2; color: var(--cp-text); }
-.welcome h1::after { display: none; }
-.welcome-intro { max-width: 64ch; margin: 16px 0 28px; color: var(--cp-text-muted); font-size: 16px; line-height: 1.6; }
-.welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; list-style: none; margin: 0; padding: 0; }
-.welcome-steps li {
-  position: relative; display: grid; place-items: center; min-height: 64px; padding: 12px;
-  background: var(--cp-surface); border: 1px solid var(--cp-border-strong); border-radius: var(--radius); font-weight: 600;
+.welcome {
+  display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-content: center; align-items: center;
+  gap: clamp(32px, 5cqi, 80px); max-width: 76rem; min-height: 100%; margin-inline: auto; padding: clamp(16px, 2cqi, 32px);
 }
-.welcome-arrow { position: absolute; right: -25px; top: 50%; transform: translateY(-50%); color: var(--cp-accent); font-size: 24px; font-weight: 400; }
-.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
-.welcome-actions .btn, .welcome-actions a { min-height: 44px; display: inline-flex; align-items: center; }
-@container main (max-width: 600px) {
-  .welcome-steps { grid-template-columns: 1fr; gap: 26px; }
-  .welcome-arrow { right: auto; top: auto; bottom: -31px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+.welcome h1 {
+  margin: 0; max-width: 16ch; font-size: clamp(38px, 4.3cqi, 62px); line-height: 1.06;
+  letter-spacing: -.035em; text-wrap: balance; color: var(--cp-text);
+}
+.welcome h1::after { display: none; }
+.welcome-intro { max-width: 38ch; margin: 20px 0 24px; color: var(--cp-text-muted); font-size: clamp(17px, 1.45cqi, 21px); line-height: 1.5; }
+.welcome-start { min-height: 46px; gap: 12px; padding-inline: 20px; font-size: 16px; }
+.welcome-guide { max-width: 44ch; margin: 16px 0 0; color: var(--cp-text-muted); font-size: 15px; line-height: 1.6; }
+.welcome-guide button {
+  border: 0; padding: 0; background: transparent; color: var(--cp-accent); font: inherit; cursor: pointer;
+  text-decoration: underline; text-underline-offset: .17em;
+}
+.welcome-trace {
+  --party-width: 8.5rem;
+  margin: 0; padding: clamp(16px, 2.2cqi, 32px); background: var(--cp-surface);
+  border: 1px solid var(--cp-border); border-radius: var(--radius-card);
+}
+.welcome-trace figcaption { display: grid; gap: 4px; padding-bottom: 18px; border-bottom: 1px solid var(--cp-border); }
+.welcome-trace figcaption strong { color: var(--cp-text); font-size: 21px; font-weight: 600; }
+.welcome-trace figcaption span { color: var(--cp-text-muted); }
+.welcome-parties { display: flex; justify-content: space-between; align-items: end; padding-top: 20px; }
+.welcome-parties span { width: var(--party-width); text-align: center; text-wrap: balance; font-weight: 600; line-height: 1.3; }
+.welcome-parties span::after {
+  content: ""; display: block; width: 8px; height: 8px; margin: 7px auto 0;
+  border: 2px solid var(--cp-accent); border-radius: 50%;
+}
+.welcome-messages {
+  margin: 0 calc(var(--party-width) / 2); padding: 0 0 12px; list-style: none;
+  border-inline: 1px dashed var(--cp-border-strong);
+}
+.welcome-message {
+  display: grid; justify-items: center; gap: 2px; position: relative; padding: 10px 0 5px;
+  text-align: center; color: var(--cp-text); text-decoration: none; font-size: 15px; font-weight: 600;
+}
+.welcome-message code { font-size: 12px; font-weight: 400; }
+.welcome-message:is(:hover, :focus-visible) { background: var(--cp-accent-soft); }
+.welcome-message:is(:hover, :focus-visible) > span:first-child { text-decoration: underline; }
+.welcome-shaft { position: relative; width: 100%; margin-top: 3px; border-top: 2px solid; color: var(--cp-accent); }
+.welcome-shaft::after {
+  content: ""; position: absolute; right: 1px; top: -5px; width: 6px; height: 6px;
+  border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg);
+}
+.welcome-message.reply .welcome-shaft { border-top-style: dashed; color: var(--cp-text-muted); }
+.welcome-message.reply .welcome-shaft::after { left: 1px; right: auto; transform: rotate(-135deg); }
+@container main (max-width: 840px) {
+  .welcome { grid-template-columns: 1fr; min-height: auto; max-width: 38rem; padding: 16px 0; gap: 28px; }
+  .welcome h1 { max-width: 20ch; }
+}
+@container main (max-width: 400px) {
+  .welcome-messages { margin-inline: 16px; }
+  .welcome-parties span { width: auto; text-align: left; }
+  .welcome-parties span:last-child { text-align: right; }
+  .welcome-parties span::after { margin-left: 11px; }
+  .welcome-parties span:last-child::after { margin-left: auto; margin-right: 11px; }
 }
 
 /* ---------- architecture ---------- */
@@ -688,8 +731,8 @@ table.ref td a { white-space: nowrap; }
   <div class="modal-body">
     <h2 id="helpTitle">Presenting with this</h2>
     <ol>
-      <li>Start on <b>Welcome</b> and choose a flow from the side menu. <b>Architecture</b> is there when you want the full component map.</li>
-      <li>Open a flow tab. The <b>briefing</b> covers the actors, the setup and the anti-pattern <i>before</i> anything moves.</li>
+      <li>On <b>Welcome</b>, open the browser sign-in walkthrough or select a message to jump to that step. The left menu has the other flows and the full <b>Architecture</b> map.</li>
+      <li>Each flow opens with a <b>briefing</b> on the actors, the setup and the anti-pattern <i>before</i> anything moves.</li>
       <li>Press <b>Start</b>. Each hop lights up and the packet moves between components. The inspector has the request, the response, the tokens and the checks.</li>
       <li>Flip to <b>Live</b> to run the same flow against a real Entra test tenant. That needs the local server.</li>
     </ol>
@@ -5691,18 +5734,36 @@ function route() {
 
 /* ---------- welcome ---------- */
 function renderHome(main) {
+  const flow = FLOWS.find((f) => f.id === 'auth-code-pkce');
+  const href = `#flow/${flow.id}`;
+  const messages = {
+    'ac-authz': 'Request sign-in',
+    'ac-code': 'Return an authorization code',
+    'ac-token-req': 'Exchange the code and verifier',
+    'ac-token-res': 'Return tokens',
+  };
+  // Keep the preview's links in step with the full walkthrough, including hops omitted here.
+  const trace = templateSteps(flow, flow.variants[0].id).map((s, i) => {
+    const label = messages[s.id];
+    if (!label) return '';
+    const wire = s.req ? `${s.req.method} /${new URL(s.req.url).pathname.split('/').pop()}` : `${s.res.status} ${s.res.statusText}`;
+    return `<li><a class="welcome-message${s.res ? ' reply' : ''}" href="${href}?step=${i + 1}">
+      <span>${esc(label)}</span><code>${esc(wire)}</code><span class="welcome-shaft" aria-hidden="true"></span>
+      <span class="sr-only">From ${esc(actorLabel(s.from))} to ${esc(actorLabel(s.to))}.</span>
+    </a></li>`;
+  }).join('');
   main.innerHTML = `<section class="welcome" aria-labelledby="welcomeTitle">
-    <h1 id="welcomeTitle">See how authentication works</h1>
-    <p class="welcome-intro">AuthFlowMap walks through sign-in, tokens and access decisions, one request at a time. Choose a flow from the left-hand menu, or open the menu with <kbd>N</kbd>.</p>
-    <ol class="welcome-steps" aria-label="How to use AuthFlowMap">
-      <li>Choose a flow<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
-      <li>Read the briefing<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
-      <li>Press Start</li>
-    </ol>
-    <div class="welcome-actions">
-      <button type="button" class="btn primary" id="browseFlows">Browse flows</button>
-      <a href="#flow/auth-code-pkce">Try a sign-in flow</a>
+    <div class="welcome-copy">
+      <h1 id="welcomeTitle">What happens when you sign in?</h1>
+      <p class="welcome-intro">AuthFlowMap shows who requests a token, who issues it, and why an API accepts it.</p>
+      <a class="btn primary welcome-start" href="${href}">Trace a browser sign-in <span aria-hidden="true">&rarr;</span></a>
+      <p class="welcome-guide">Or choose a flow from the <button type="button" id="browseFlows" aria-label="Browse flows in the left menu" aria-controls="nav">left menu</button>, read its briefing and press <strong>Start</strong>.</p>
     </div>
+    <figure class="welcome-trace" aria-labelledby="welcomeTraceTitle">
+      <figcaption><strong id="welcomeTraceTitle">${esc(flow.title)}</strong><span>Select a message to inspect it</span></figcaption>
+      <div class="welcome-parties" aria-hidden="true"><span>Browser app</span><span>${esc(actorLabel('entra'))}</span></div>
+      <ol class="welcome-messages" role="list" aria-label="Selected messages between the browser and Microsoft Entra ID">${trace}</ol>
+    </figure>
   </section>`;
   $('#browseFlows').onclick = () => setNavOpen(true, true);
 }

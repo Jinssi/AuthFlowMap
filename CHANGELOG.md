@@ -2,7 +2,7 @@
 
 ### 2026-12-10
 
-**A quieter welcome.** The default page now introduces AuthFlowMap in two sentences, with a three-part guide and a Browse flows button that opens or focuses the side menu. Architecture keeps its own menu item and URL; existing flow links are unchanged.
+**Welcome with a sign-in example.** The landing page pairs a short introduction with four messages from the browser sign-in flow. Open the full walkthrough or select a message to inspect that exchange. The left menu and existing flow and Architecture links are unchanged.
 
 **Architecture connections on selection.** All three layouts hide connection lines until a component is selected, then show only that component's connections. Selecting another component replaces the visible connections.
 

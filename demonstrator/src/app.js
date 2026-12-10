@@ -84,18 +84,36 @@ function route() {
 
 /* ---------- welcome ---------- */
 function renderHome(main) {
+  const flow = FLOWS.find((f) => f.id === 'auth-code-pkce');
+  const href = `#flow/${flow.id}`;
+  const messages = {
+    'ac-authz': 'Request sign-in',
+    'ac-code': 'Return an authorization code',
+    'ac-token-req': 'Exchange the code and verifier',
+    'ac-token-res': 'Return tokens',
+  };
+  // Keep the preview's links in step with the full walkthrough, including hops omitted here.
+  const trace = templateSteps(flow, flow.variants[0].id).map((s, i) => {
+    const label = messages[s.id];
+    if (!label) return '';
+    const wire = s.req ? `${s.req.method} /${new URL(s.req.url).pathname.split('/').pop()}` : `${s.res.status} ${s.res.statusText}`;
+    return `<li><a class="welcome-message${s.res ? ' reply' : ''}" href="${href}?step=${i + 1}">
+      <span>${esc(label)}</span><code>${esc(wire)}</code><span class="welcome-shaft" aria-hidden="true"></span>
+      <span class="sr-only">From ${esc(actorLabel(s.from))} to ${esc(actorLabel(s.to))}.</span>
+    </a></li>`;
+  }).join('');
   main.innerHTML = `<section class="welcome" aria-labelledby="welcomeTitle">
-    <h1 id="welcomeTitle">See how authentication works</h1>
-    <p class="welcome-intro">AuthFlowMap walks through sign-in, tokens and access decisions, one request at a time. Choose a flow from the left-hand menu, or open the menu with <kbd>N</kbd>.</p>
-    <ol class="welcome-steps" aria-label="How to use AuthFlowMap">
-      <li>Choose a flow<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
-      <li>Read the briefing<span class="welcome-arrow" aria-hidden="true">&rarr;</span></li>
-      <li>Press Start</li>
-    </ol>
-    <div class="welcome-actions">
-      <button type="button" class="btn primary" id="browseFlows">Browse flows</button>
-      <a href="#flow/auth-code-pkce">Try a sign-in flow</a>
+    <div class="welcome-copy">
+      <h1 id="welcomeTitle">What happens when you sign in?</h1>
+      <p class="welcome-intro">AuthFlowMap shows who requests a token, who issues it, and why an API accepts it.</p>
+      <a class="btn primary welcome-start" href="${href}">Trace a browser sign-in <span aria-hidden="true">&rarr;</span></a>
+      <p class="welcome-guide">Or choose a flow from the <button type="button" id="browseFlows" aria-label="Browse flows in the left menu" aria-controls="nav">left menu</button>, read its briefing and press <strong>Start</strong>.</p>
     </div>
+    <figure class="welcome-trace" aria-labelledby="welcomeTraceTitle">
+      <figcaption><strong id="welcomeTraceTitle">${esc(flow.title)}</strong><span>Select a message to inspect it</span></figcaption>
+      <div class="welcome-parties" aria-hidden="true"><span>Browser app</span><span>${esc(actorLabel('entra'))}</span></div>
+      <ol class="welcome-messages" role="list" aria-label="Selected messages between the browser and Microsoft Entra ID">${trace}</ol>
+    </figure>
   </section>`;
   $('#browseFlows').onclick = () => setNavOpen(true, true);
 }
