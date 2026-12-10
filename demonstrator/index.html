@@ -405,11 +405,12 @@ ul.doc-links a { display: inline-block; min-height: 24px; padding: 2px 0; line-h
 .packet text { fill: var(--cp-accent-fg); font-size: 12px; font-weight: 700; font-family: var(--mono); }
 .packet .halo { fill: var(--cp-highlight); }
 .arch-edge { stroke: var(--cp-border-strong); stroke-width: 1.2; fill: none; opacity: .6; }
-/* Bow-tie and hub: token requests stay visible, calls stay faint until asked for, trust links are dotted. */
+/* Connection styles also appear in the legend. */
 .arch-edge.token { opacity: .7; }
 .arch-edge.trust { stroke-dasharray: 2 4; stroke-width: 1.6; opacity: .9; }
 .arch-edge.call { stroke-dasharray: 7 5; opacity: .3; }
-#archSvg:not([data-view="columns"]).has-sel .arch-edge:not(.hl) { opacity: .1; }
+#archSvg .arch-edge { display: none; }
+#archSvg.has-sel .arch-edge.hl { display: inline; }
 .arch-edge.hl { stroke: var(--cp-accent); stroke-width: 2.4; opacity: 1; }
 
 /* sequence view */
@@ -5313,9 +5314,9 @@ const Live = {
    added to ARCH_POS shows up in them without further edits.
    ===================================================================== */
 const ARCH_VIEWS = [
-  { id: 'columns', label: 'Columns', desc: 'One column per zone. Every connection is drawn. Select a component to highlight its own.' },
-  { id: 'bowtie', label: 'Bow-tie', desc: 'Read it left to right. Clients and agents ask Entra for a token, Entra in the middle issues it, Global Secure Access checks traffic on its way, and resources on the right accept it. Faint dashed curves are calls made with a token. Select a component to highlight its connections.' },
-  { id: 'hub', label: 'Hub and spoke', desc: 'Entra in the centre with the services it relies on around it. Every spoke is a token request. Faint dashed curves are calls made with a token. Select a component to highlight its connections.' },
+  { id: 'columns', label: 'Columns', desc: 'One column per zone. Connections stay hidden until you select a component, then only its connections are shown.' },
+  { id: 'bowtie', label: 'Bow-tie', desc: 'Read it left to right. Clients and agents ask Entra for a token, Entra in the middle issues it, Global Secure Access checks traffic on its way, and resources on the right accept it. Select a component to show only its connections. Dashed curves are calls made with a token.' },
+  { id: 'hub', label: 'Hub and spoke', desc: 'Entra in the centre with the services it relies on around it. Select a component to show only its connections. Spokes are token requests; dashed curves are calls made with a token.' },
 ];
 const ARCH_EDGE_KINDS = [
   { id: 'token', label: 'Gets a token' },

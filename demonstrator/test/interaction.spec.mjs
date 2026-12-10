@@ -150,19 +150,39 @@ test.describe('keyboard and focus', () => {
     await expect(page.locator('#archTab-hub')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('selecting a component highlights only its connections', async ({ page }) => {
-    await open(page, '#architecture');
-    await page.locator('#archTab-hub').click();
-    const svg = page.locator('#archSvg');
-    await page.locator('#archSvg .node[data-actor="graph"]').click();
-    await expect(svg).toHaveClass(/has-sel/);
-    await expect(page.locator('#archSvg .node[data-actor="graph"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#archSide h2')).toContainText('Microsoft Graph');
-    const hl = await page.locator('#archSvg .arch-edge.hl').count();
-    expect(hl).toBeGreaterThan(2);
-    // Every highlighted edge touches the selected component.
-    expect(await page.evaluate(() => [...document.querySelectorAll('#archSvg .arch-edge.hl')].every((e) => [e.dataset.a, e.dataset.b].includes('graph')))).toBe(true);
-  });
+  for (const view of ['columns', 'bowtie', 'hub']) {
+    test(`architecture connections appear only for the selected component, ${view}`, async ({ page }) => {
+      await open(page, '#architecture');
+      await page.locator(`#archTab-${view}`).click();
+      const svg = page.locator('#archSvg');
+      const edges = svg.locator('.arch-edge');
+      const shownConnections = () => edges.evaluateAll((lines) => lines.filter((e) => {
+        const style = getComputedStyle(e);
+        return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0;
+      }).map((e) => [e.dataset.a, e.dataset.b]));
+      expect(await edges.count()).toBeGreaterThan(2);
+      expect(await shownConnections()).toEqual([]);
+      for (const actor of ['graph', 'entra']) {
+        const node = svg.locator(`.node[data-actor="${actor}"]`);
+        await node.focus();
+        await page.keyboard.press('Enter');
+        await expect(node).toHaveAttribute('aria-pressed', 'true');
+        const expected = await edges.evaluateAll((lines, id) => lines.filter((e) => e.dataset.a === id || e.dataset.b === id).map((e) => [e.dataset.a, e.dataset.b]), actor);
+        expect(expected.length).toBeGreaterThan(2);
+        await expect.poll(shownConnections).toEqual(expected);
+      }
+      await page.locator(`#archTab-${view === 'hub' ? 'columns' : 'hub'}`).click();
+      const shown = await shownConnections();
+      expect(shown.length).toBeGreaterThan(2);
+      expect(shown.every(([a, b]) => a === 'entra' || b === 'entra')).toBe(true);
+      await page.reload();
+      await expect(svg.locator('.node').first()).toBeVisible();
+      expect(await shownConnections()).toEqual([]);
+      if (view !== 'hub') {
+        expect(await page.locator('.edge-legend .arch-edge').evaluateAll((lines) => lines.every((e) => getComputedStyle(e).display !== 'none' && Number(getComputedStyle(e).opacity) > 0))).toBe(true);
+      }
+    });
+  }
 
   test('the architecture layouts share one zoom level', async ({ page }) => {
     await open(page, '#architecture');

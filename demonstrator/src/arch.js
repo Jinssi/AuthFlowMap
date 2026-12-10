@@ -8,9 +8,9 @@
    added to ARCH_POS shows up in them without further edits.
    ===================================================================== */
 const ARCH_VIEWS = [
-  { id: 'columns', label: 'Columns', desc: 'One column per zone. Every connection is drawn. Select a component to highlight its own.' },
-  { id: 'bowtie', label: 'Bow-tie', desc: 'Read it left to right. Clients and agents ask Entra for a token, Entra in the middle issues it, Global Secure Access checks traffic on its way, and resources on the right accept it. Faint dashed curves are calls made with a token. Select a component to highlight its connections.' },
-  { id: 'hub', label: 'Hub and spoke', desc: 'Entra in the centre with the services it relies on around it. Every spoke is a token request. Faint dashed curves are calls made with a token. Select a component to highlight its connections.' },
+  { id: 'columns', label: 'Columns', desc: 'One column per zone. Connections stay hidden until you select a component, then only its connections are shown.' },
+  { id: 'bowtie', label: 'Bow-tie', desc: 'Read it left to right. Clients and agents ask Entra for a token, Entra in the middle issues it, Global Secure Access checks traffic on its way, and resources on the right accept it. Select a component to show only its connections. Dashed curves are calls made with a token.' },
+  { id: 'hub', label: 'Hub and spoke', desc: 'Entra in the centre with the services it relies on around it. Select a component to show only its connections. Spokes are token requests; dashed curves are calls made with a token.' },
 ];
 const ARCH_EDGE_KINDS = [
   { id: 'token', label: 'Gets a token' },

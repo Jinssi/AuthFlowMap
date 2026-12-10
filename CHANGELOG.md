@@ -2,6 +2,8 @@
 
 ### 2026-12-10
 
+**Architecture connections on selection.** All three layouts hide connection lines until a component is selected, then show only that component's connections. Selecting another component replaces the visible connections.
+
 **Public hosting and themes.** CI now publishes the self-contained demonstrator to GitHub Pages after checks pass on `main`. The hosted site is simulation-only and does not probe for a live backend. A labelled System / Light / Dark menu replaces the small theme icon, follows the OS by default and remembers explicit choices. Both palettes use opaque surfaces, clearer borders and higher-contrast secondary text, links and status colours.
 
 ### 2026-11-12
