@@ -18,7 +18,7 @@ The **Theme** menu offers System, Light and Dark. System follows your operating 
 
 Pages serves simulations only. It never needs a tenant, sign-in or credentials; Live mode still requires the local server below. Hash links such as `https://jinssi.github.io/AuthFlowMap/#flow/obo` work directly.
 
-In the repository's **Settings > Pages**, choose **GitHub Actions** as the source. The CI workflow deploys after all checks pass on `main` (push or manual run). Pull requests run checks without deploying. Only the built `index.html` and a `.nojekyll` marker are uploaded, never server code, provisioning files or `.env`.
+In the repository's **Settings > Pages**, choose **GitHub Actions** as the source. The CI workflow deploys after all checks pass on `main` (push or manual run). Pull requests run checks without deploying. Packaging and deployment run in separate dependent jobs. Only the built `index.html` and a `.nojekyll` marker are uploaded, never server code, provisioning files or `.env`.
 
 ### Live mode (optional)
 
